@@ -7102,6 +7102,34 @@ body[data-theme="light"].f95-v .f95-badge.on{color:#f7f1e4}
 
 /* FEATURES16_CSS_END */
 </style>
+<style id="giscus-panel-css">
+  /* Giscus 独立评论面板 */
+  .gm-mask{position:fixed;inset:0;z-index:99999999;background:rgba(8,6,4,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+  .gm-mask.show{display:flex}
+  .gm-panel{width:min(900px,96vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#2b241c,#1a1612);border:1px solid var(--gold,#d9b776);border-radius:8px;box-shadow:0 26px 76px rgba(0,0,0,.86);overflow:hidden}
+  .gm-head{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid var(--line,rgba(217,183,118,.24));color:var(--gold,#d9b776);font-family:var(--kai,serif);letter-spacing:.14em;font-size:15px;flex:0 0 auto}
+  .gm-head b{color:var(--gold-b,#f2ddab);font-weight:600}
+  .gm-head button{background:none;border:none;color:var(--ink,#efe4cc);font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+  .gm-head button:hover{color:var(--gold-b,#f2ddab)}
+  .gm-body{padding:14px 20px 22px;overflow:auto;min-height:420px}
+  .gm-body iframe.giscus-frame{width:100%;min-height:400px;border:0;display:block}
+  .f5-comment-btn{width:100%;padding:11px 14px;text-align:left;background:rgba(217,183,118,.07);border:1px solid var(--line,rgba(217,183,118,.24));border-radius:5px;color:var(--gold,#d9b776);font-family:var(--kai,serif);font-size:14px;letter-spacing:.1em;cursor:pointer;transition:border-color .2s,background .2s}
+  .f5-comment-btn:hover{border-color:var(--gold);background:rgba(217,183,118,.14)}
+  .f5-comment-btn small{float:right;color:var(--ink-f);font-size:11px;letter-spacing:0;font-family:var(--song,serif)}
+</style>
+<script>
+/* 尽早捕获 giscus 的 resizeHeight 消息，避免 client.js 监听注册晚于 iframe 首帧 */
+window.__gmHeight=0;
+window.addEventListener("message",function(e){
+  if(e.origin!=="https://giscus.app")return;
+  var d=e.data;
+  if(d&&d.giscus&&typeof d.giscus.resizeHeight==="number"){
+    window.__gmHeight=d.giscus.resizeHeight;
+    var f=document.querySelector("iframe.giscus-frame");
+    if(f)f.style.height=Math.max(400,d.giscus.resizeHeight+16)+"px";
+  }
+});
+</script>
 </head>
 <body>
 
@@ -7174,6 +7202,13 @@ body[data-theme="light"].f95-v .f95-badge.on{color:#f7f1e4}
   <div class="more-wrap"><button class="more-btn" id="moreBtn">加载更多</button></div>
 
   <footer>墨 痕 未 干 · 群 雄 再 临 · 汉 晋 武 将 图 鉴</footer>
+</div>
+
+<div class="gm-mask" id="giscusMask" role="dialog" aria-label="武将评论">
+  <div class="gm-panel">
+    <div class="gm-head"><span>✎ 武将评论 · <b id="gmTerm"></b></span><button type="button" id="gmClose" title="关闭（Esc）">×</button></div>
+    <div class="gm-body" id="gmBody"></div>
+  </div>
 </div>
 
 <div class="modal-mask" id="modalMask"><div class="modal" id="modal"></div></div>
@@ -11337,9 +11372,8 @@ function royalWatermark(r,g){
   }
   function noteHtml(g){
     const name=esc2(g.name||"");
-    return '<div class="f5-note-box" data-giscus-term="'+name+'">'+
-      '<div class="f5-note-hint" style="margin:0 0 8px;letter-spacing:.1em"><span>✎ 武将评论 · '+name+'</span><span>由 Giscus 驱动 · 需登录 GitHub</span></div>'+
-      '<div class="giscus"></div></div>';
+    return '<div class="f5-note-box"><button type="button" class="f5-comment-btn" data-open-giscus="'+name+'">'+
+      '💬 武将评论 · '+name+'<small>Giscus · 需登录 GitHub</small></button></div>';
   }
 
   /* ---------- 我的笔记面板 ---------- */
@@ -11479,33 +11513,13 @@ function royalWatermark(r,g){
         else content.appendChild(sim.firstElementChild);
       }
     }
-    // 武将评论（Giscus）置于详情内容区最后（快捷键提示之前）
+    // 武将评论入口置于详情内容区最后（快捷键提示之前）
     if(content&&!content.querySelector(".f5-note-box")){
       const nh=content.querySelector(".kbd-hint");
       const note=document.createElement("div");note.innerHTML=noteHtml(g);
       if(note.firstElementChild){
         if(nh)content.insertBefore(note.firstElementChild,nh);
         else content.appendChild(note.firstElementChild);
-        const host=content.querySelector(".f5-note-box");
-        if(host){
-          const s=document.createElement("script");
-          s.src="https://giscus.app/client.js";
-          s.setAttribute("data-repo","YaoFengGuRen/hanjin");
-          s.setAttribute("data-repo-id","R_kgDOTrURow");
-          s.setAttribute("data-category","General");
-          s.setAttribute("data-category-id","DIC_kwDOTrURo84DOb1R");
-          s.setAttribute("data-mapping","specific");
-          s.setAttribute("data-term",host.getAttribute("data-giscus-term")||g.name||"");
-          s.setAttribute("data-strict","1");
-          s.setAttribute("data-reactions-enabled","1");
-          s.setAttribute("data-emit-metadata","0");
-          s.setAttribute("data-input-position","top");
-          s.setAttribute("data-theme","dark");
-          s.setAttribute("data-lang","zh-CN");
-          s.crossOrigin="anonymous";
-          s.async=true;
-          host.appendChild(s);
-        }
       }
     }
     tipHide();
@@ -11514,9 +11528,64 @@ function royalWatermark(r,g){
 
   const modal5=document.getElementById("modal");
   modal5.addEventListener("click",e=>{
+    const c=e.target.closest("[data-open-giscus]");
+    if(c){e.stopPropagation();if(typeof window.openGiscusComments==="function")window.openGiscusComments(c.getAttribute("data-open-giscus"));return}
     const s=e.target.closest("[data-f5sim]");
     if(s){e.stopPropagation();openModalIdx(Number(s.dataset.f5sim));return}
   });
+
+  /* ---------- Giscus 独立评论面板（懒加载 + 单 iframe 复用） ---------- */
+  const gmMask=document.getElementById("giscusMask"),gmBody=document.getElementById("gmBody"),
+        gmTermEl=document.getElementById("gmTerm"),gmCloseBtn=document.getElementById("gmClose");
+  let gmFrame=null,gmCurTerm="";
+  function gmApplyHeight(){
+    if(!gmFrame)return;
+    gmFrame.style.height=Math.max(420,(window.__gmHeight||0)+16)+"px";
+  }
+  window.openGiscusComments=function(name){
+    if(!gmMask||!gmBody)return;
+    const term=String(name||"").trim();
+    if(gmTermEl)gmTermEl.textContent=term;
+    gmMask.classList.add("show");
+    if(!gmFrame){
+      gmBody.innerHTML='<div class="giscus"></div>';
+      const s=document.createElement("script");
+      s.src="https://giscus.app/client.js";
+      s.setAttribute("data-repo","YaoFengGuRen/hanjin");
+      s.setAttribute("data-repo-id","R_kgDOTrURow");
+      s.setAttribute("data-category","General");
+      s.setAttribute("data-category-id","DIC_kwDOTrURo84DOb1R");
+      s.setAttribute("data-mapping","specific");
+      s.setAttribute("data-term",term);
+      s.setAttribute("data-strict","1");
+      s.setAttribute("data-reactions-enabled","1");
+      s.setAttribute("data-emit-metadata","0");
+      s.setAttribute("data-input-position","top");
+      s.setAttribute("data-theme","dark");
+      s.setAttribute("data-lang","zh-CN");
+      s.crossOrigin="anonymous";
+      s.async=true;
+      gmBody.appendChild(s);
+      let tries=0;
+      const t=setInterval(function(){
+        gmFrame=gmBody.querySelector("iframe.giscus-frame");
+        if(gmFrame){gmApplyHeight();clearInterval(t)}
+        else if(++tries>100)clearInterval(t);
+      },80);
+    }else if(term!==gmCurTerm){
+      try{gmFrame.contentWindow.postMessage({giscus:{setConfig:{term:term}}},"https://giscus.app")}catch(err){}
+      gmApplyHeight();
+    }
+    gmCurTerm=term;
+  };
+  function gmClosePanel(){if(gmMask)gmMask.classList.remove("show")}
+  gmCloseBtn&&gmCloseBtn.addEventListener("click",gmClosePanel);
+  gmMask&&gmMask.addEventListener("click",e=>{if(e.target===gmMask)gmClosePanel()});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&gmMask&&gmMask.classList.contains("show")){
+      e.stopPropagation();e.preventDefault();gmClosePanel();
+    }
+  },true);
 })();
 
 /* FEATURES5_JS_END */
