@@ -11336,13 +11336,14 @@ function royalWatermark(r,g){
         '<i class="f5-w">'+(x.s*100).toFixed(0)+'%</i>'+esc2(x.o.name)+'</span>').join("")+'</div></div>';
   }
   function noteHtml(g){
-    const v=notes[g.name]||"";
-    return '<div class="f5-note-box"><textarea data-f5note placeholder="写下你对这位武将的心得、配合或注意点…（自动保存）">'+esc2(v)+'</textarea>'+
-      '<div class="f5-note-hint"><span>本地保存 · 可在「✎ 武将笔记」中统一查看</span><span data-f5nhint>'+(v?"已保存":"")+'</span></div></div>';
+    const name=esc2(g.name||"");
+    return '<div class="f5-note-box" data-giscus-term="'+name+'">'+
+      '<div class="f5-note-hint" style="margin:0 0 8px;letter-spacing:.1em"><span>✎ 武将评论 · '+name+'</span><span>由 Giscus 驱动 · 需登录 GitHub</span></div>'+
+      '<div class="giscus"></div></div>';
   }
 
   /* ---------- 我的笔记面板 ---------- */
-  const noteMask=mkMask("noteMask","记","武将笔记","随手记录 · 自动保存于本机","noteBody",
+  const noteMask=mkMask("noteMask","记","旧本地笔记","原评论已迁移至 Giscus · 此处仅导出旧备份","noteBody",
     "可导出为 Markdown · 点击条目直达详情 · Esc 关闭");
   const noteBody=noteMask.querySelector("#noteBody");
   function renderNotes(){
@@ -11354,7 +11355,7 @@ function royalWatermark(r,g){
         const i=GENERALS.findIndex(g=>g.name===n);
         return '<div class="f5-li" data-i="'+i+'"><span class="f5-del" data-delnote="'+esc2(n)+'">删除</span>'+
           '<h5>'+esc2(n)+'</h5><p>'+esc2(v)+'</p><span class="f5-li-meta">'+esc2((GENERALS[i]||{}).faction||"")+'</span></div>';
-      }).join("")+'</div>':'<div class="f5-empty">'+(kw?"没有匹配的笔记":"还没有笔记。在武将详情下方写点什么吧。")+'</div>');
+      }).join("")+'</div>':'<div class="f5-empty">'+(kw?"没有匹配的旧笔记":"没有旧笔记。武将评论现已改用 Giscus。")+'</div>');
   }
   noteBody.addEventListener("input",e=>{
     if(e.target.id==="noteKw"){
@@ -11373,7 +11374,7 @@ function royalWatermark(r,g){
     const li=e.target.closest("[data-i]");
     if(li)jump(Number(li.dataset.i));
   });
-  addTool("noteBtn","✎ 武将笔记","记录心得并统一检索导出",()=>{renderNotes();openDash("note")});
+  addTool("noteBtn","✎ 旧笔记导出","原本地评论已改用 Giscus · 可导出旧备份",()=>{renderNotes();openDash("note")});
 
   /* ---------- 定位检索面板 ---------- */
   const roleMask=mkMask("roleMask","位","定位检索","按技能特征归类 · 一键回访","roleBody",
@@ -11478,13 +11479,33 @@ function royalWatermark(r,g){
         else content.appendChild(sim.firstElementChild);
       }
     }
-    // 武将笔记置于详情内容区最后（快捷键提示之前）
+    // 武将评论（Giscus）置于详情内容区最后（快捷键提示之前）
     if(content&&!content.querySelector(".f5-note-box")){
       const nh=content.querySelector(".kbd-hint");
       const note=document.createElement("div");note.innerHTML=noteHtml(g);
       if(note.firstElementChild){
         if(nh)content.insertBefore(note.firstElementChild,nh);
         else content.appendChild(note.firstElementChild);
+        const host=content.querySelector(".f5-note-box");
+        if(host){
+          const s=document.createElement("script");
+          s.src="https://giscus.app/client.js";
+          s.setAttribute("data-repo","YaoFengGuRen/hanjin");
+          s.setAttribute("data-repo-id","R_kgDOTrURow");
+          s.setAttribute("data-category","General");
+          s.setAttribute("data-category-id","DIC_kwDOTrURo84DOb1R");
+          s.setAttribute("data-mapping","specific");
+          s.setAttribute("data-term",host.getAttribute("data-giscus-term")||g.name||"");
+          s.setAttribute("data-strict","1");
+          s.setAttribute("data-reactions-enabled","1");
+          s.setAttribute("data-emit-metadata","0");
+          s.setAttribute("data-input-position","top");
+          s.setAttribute("data-theme","dark");
+          s.setAttribute("data-lang","zh-CN");
+          s.crossOrigin="anonymous";
+          s.async=true;
+          host.appendChild(s);
+        }
       }
     }
     tipHide();
@@ -11495,18 +11516,6 @@ function royalWatermark(r,g){
   modal5.addEventListener("click",e=>{
     const s=e.target.closest("[data-f5sim]");
     if(s){e.stopPropagation();openModalIdx(Number(s.dataset.f5sim));return}
-  });
-  let noteTimer=null;
-  modal5.addEventListener("input",e=>{
-    const ta=e.target.closest("[data-f5note]");if(!ta)return;
-    const g=GENERALS[currentIdx];if(!g)return;
-    clearTimeout(noteTimer);
-    noteTimer=setTimeout(()=>{
-      const v=ta.value;
-      if(v.trim())notes[g.name]=v;else delete notes[g.name];
-      saveStore(LS_NOTES,notes);
-      const h=modal5.querySelector("[data-f5nhint]");if(h)h.textContent="已保存";
-    },350);
   });
 })();
 
