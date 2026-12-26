@@ -11542,40 +11542,39 @@ function royalWatermark(r,g){
     if(!gmFrame)return;
     gmFrame.style.height=Math.max(420,(window.__gmHeight||0)+16)+"px";
   }
+  function gmLoadTerm(term){
+    gmFrame=null;
+    gmBody.innerHTML='<div class="giscus"></div>';
+    const s=document.createElement("script");
+    s.src="https://giscus.app/client.js";
+    s.setAttribute("data-repo","YaoFengGuRen/hanjin");
+    s.setAttribute("data-repo-id","R_kgDOTrURow");
+    s.setAttribute("data-category","General");
+    s.setAttribute("data-category-id","DIC_kwDOTrURo84DOb1R");
+    s.setAttribute("data-mapping","specific");
+    s.setAttribute("data-term",term);
+    s.setAttribute("data-strict","1");
+    s.setAttribute("data-reactions-enabled","1");
+    s.setAttribute("data-emit-metadata","0");
+    s.setAttribute("data-input-position","top");
+    s.setAttribute("data-theme","dark");
+    s.setAttribute("data-lang","zh-CN");
+    s.crossOrigin="anonymous";
+    s.async=true;
+    gmBody.appendChild(s);
+    let tries=0;
+    const t=setInterval(function(){
+      gmFrame=gmBody.querySelector("iframe.giscus-frame");
+      if(gmFrame){gmApplyHeight();clearInterval(t)}
+      else if(++tries>100)clearInterval(t);
+    },80);
+  }
   window.openGiscusComments=function(name){
     if(!gmMask||!gmBody)return;
     const term=String(name||"").trim();
     if(gmTermEl)gmTermEl.textContent=term;
     gmMask.classList.add("show");
-    if(!gmFrame){
-      gmBody.innerHTML='<div class="giscus"></div>';
-      const s=document.createElement("script");
-      s.src="https://giscus.app/client.js";
-      s.setAttribute("data-repo","YaoFengGuRen/hanjin");
-      s.setAttribute("data-repo-id","R_kgDOTrURow");
-      s.setAttribute("data-category","General");
-      s.setAttribute("data-category-id","DIC_kwDOTrURo84DOb1R");
-      s.setAttribute("data-mapping","specific");
-      s.setAttribute("data-term",term);
-      s.setAttribute("data-strict","1");
-      s.setAttribute("data-reactions-enabled","1");
-      s.setAttribute("data-emit-metadata","0");
-      s.setAttribute("data-input-position","top");
-      s.setAttribute("data-theme","dark");
-      s.setAttribute("data-lang","zh-CN");
-      s.crossOrigin="anonymous";
-      s.async=true;
-      gmBody.appendChild(s);
-      let tries=0;
-      const t=setInterval(function(){
-        gmFrame=gmBody.querySelector("iframe.giscus-frame");
-        if(gmFrame){gmApplyHeight();clearInterval(t)}
-        else if(++tries>100)clearInterval(t);
-      },80);
-    }else if(term!==gmCurTerm){
-      try{gmFrame.contentWindow.postMessage({giscus:{setConfig:{term:term}}},"https://giscus.app")}catch(err){}
-      gmApplyHeight();
-    }
+    if(!gmFrame||term!==gmCurTerm)gmLoadTerm(term);
     gmCurTerm=term;
   };
   function gmClosePanel(){if(gmMask)gmMask.classList.remove("show")}
