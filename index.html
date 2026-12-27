@@ -7125,8 +7125,9 @@ window.addEventListener("message",function(e){
   var d=e.data;
   if(d&&d.giscus&&typeof d.giscus.resizeHeight==="number"){
     window.__gmHeight=d.giscus.resizeHeight;
-    var f=document.querySelector("iframe.giscus-frame");
-    if(f)f.style.height=Math.max(400,d.giscus.resizeHeight+16)+"px";
+    document.querySelectorAll("iframe.giscus-frame").forEach(function(f){
+      f.style.height=Math.max(400,d.giscus.resizeHeight+16)+"px";
+    });
   }
 });
 </script>
@@ -11534,17 +11535,20 @@ function royalWatermark(r,g){
     if(s){e.stopPropagation();openModalIdx(Number(s.dataset.f5sim));return}
   });
 
-  /* ---------- Giscus 独立评论面板（懒加载 + 单 iframe 复用） ---------- */
+  /* ---------- Giscus 独立评论面板（打开详情后台预热 + 按武将缓存复用） ---------- */
   const gmMask=document.getElementById("giscusMask"),gmBody=document.getElementById("gmBody"),
         gmTermEl=document.getElementById("gmTerm"),gmCloseBtn=document.getElementById("gmClose");
+  const gmCache=Object.create(null),gmPending=Object.create(null),gmOrder=[];
   let gmFrame=null,gmCurTerm="";
+  const gmWarm=document.createElement("div");
+  gmWarm.style.cssText="position:fixed;left:-10000px;top:0;width:880px;opacity:0;pointer-events:none;z-index:-1";
+  document.body.appendChild(gmWarm);
   function gmApplyHeight(){
     if(!gmFrame)return;
     gmFrame.style.height=Math.max(420,(window.__gmHeight||0)+16)+"px";
   }
-  function gmLoadTerm(term){
-    gmFrame=null;
-    gmBody.innerHTML='<div class="giscus"></div>';
+  function gmCreate(term,onReady){
+    const host=document.createElement("div");host.className="giscus";
     const s=document.createElement("script");
     s.src="https://giscus.app/client.js";
     s.setAttribute("data-repo","YaoFengGuRen/hanjin");
@@ -11561,21 +11565,73 @@ function royalWatermark(r,g){
     s.setAttribute("data-lang","zh-CN");
     s.crossOrigin="anonymous";
     s.async=true;
-    gmBody.appendChild(s);
+    host.appendChild(s);
+    gmWarm.appendChild(host);
+    gmPending[term]=true;
     let tries=0;
     const t=setInterval(function(){
-      gmFrame=gmBody.querySelector("iframe.giscus-frame");
-      if(gmFrame){gmApplyHeight();clearInterval(t)}
-      else if(++tries>100)clearInterval(t);
+      const f=host.querySelector("iframe.giscus-frame");
+      if(f){
+        clearInterval(t);delete gmPending[term];
+        f.style.height=Math.max(420,(window.__gmHeight||0)+16)+"px";
+        gmCache[term]={host:host,frame:f};
+        gmOrder.push(term);
+        while(gmOrder.length>10){
+          const k=gmOrder.findIndex(function(x){
+            return x!==gmCurTerm&&gmCache[x]&&gmCache[x].host.parentNode===gmWarm;
+          });
+          if(k<0)break;
+          const old=gmOrder.splice(k,1)[0];
+          gmCache[old].host.remove();delete gmCache[old];
+        }
+        if(onReady)onReady(gmCache[term]);
+      } else if(++tries>150)clearInterval(t);
     },80);
+  }
+  function gmShow(term){
+    if(gmCurTerm===term&&gmFrame&&gmFrame.parentNode&&gmBody.contains(gmFrame))return;
+    const entry=gmCache[term];
+    gmBody.innerHTML="";
+    if(entry){
+      entry.frame=entry.host.querySelector("iframe.giscus-frame")||entry.frame;
+      entry.host.dataset.gmTerm=term;
+      gmBody.appendChild(entry.host);
+      gmFrame=entry.frame;
+      gmApplyHeight();
+      return;
+    }
+    gmFrame=null;
+    gmBody.innerHTML='<div style="color:var(--gold,#d9b776);font-family:var(--kai,serif);padding:24px 4px;letter-spacing:.12em">正在唤醒「'+term.replace(/[<>&"]/g,"")+'」的留言壁…</div>';
+    gmCreate(term,function(e){
+      if(gmCurTerm!==term)return;
+      gmBody.innerHTML="";
+      e.host.dataset.gmTerm=term;
+      gmBody.appendChild(e.host);
+      gmFrame=e.frame;
+      gmApplyHeight();
+    });
   }
   window.openGiscusComments=function(name){
     if(!gmMask||!gmBody)return;
     const term=String(name||"").trim();
     if(gmTermEl)gmTermEl.textContent=term;
     gmMask.classList.add("show");
-    if(!gmFrame||term!==gmCurTerm)gmLoadTerm(term);
     gmCurTerm=term;
+    gmShow(term);
+  };
+  function gmPreload(term){
+    if(!term||gmCache[term]||gmPending[term])return;
+    gmCreate(term);
+  }
+  const _gmOpenBase=openModalIdx;
+  openModalIdx=function(idx,focus){
+    const r=_gmOpenBase.apply(this,arguments);
+    try{
+      if(idx>=0&&typeof GENERALS!=="undefined"&&GENERALS[idx]&&GENERALS[idx].name){
+        setTimeout(function(){gmPreload(GENERALS[idx].name)},600);
+      }
+    }catch(e){}
+    return r;
   };
   function gmClosePanel(){if(gmMask)gmMask.classList.remove("show")}
   gmCloseBtn&&gmCloseBtn.addEventListener("click",gmClosePanel);
